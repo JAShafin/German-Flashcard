@@ -22,36 +22,6 @@ The optional AI conversation feature uses a Gemini API key entered in the
 website settings. The key is stored in the browser's `localStorage` and sent
 directly from the browser to Google's Gemini API.
 
-## Live German transcription
-
-The Live German Listener uses Google's Gemini Live transcription API. Keep the
-Google API key in a Cloudflare Worker secret; never put it in `live-listener.js`
-or a browser setting.
-
-1. In Cloudflare, create a Worker and paste in `live-listener-worker.js`.
-2. Add the Worker secret `GEMINI_API_KEY` with a key from Google AI Studio.
-3. Add the Worker variable `ALLOWED_ORIGIN` with the website origin, for example
-   `https://jashafin.github.io`.
-4. Deploy the Worker and copy its `workers.dev` URL.
-5. In the website's Live German Listener, open **Connect live transcription**,
-   enter the Worker URL, and save it on that device.
-
-The Worker issues single-use, short-lived Gemini Live tokens and allows only the
-configured website origin. It also applies a best-effort per-IP request limit.
-Google's Gemini free tier has model-specific quotas and terms; check the current
-Google AI Studio project limits before long listening sessions.
-Google's current free-tier terms state that submitted content may be used to
-improve its products; review the [Gemini API terms](https://ai.google.dev/gemini-api/terms)
-before sending show audio.
-For a public site, add a Cloudflare rate-limiting rule for `POST /token` as well;
-the Worker’s in-memory limit is only a best-effort safeguard.
-
-On an iPhone, a website cannot read audio directly from another app. For the
-microphone to hear Disney+, play it through the iPhone speaker and keep the
-listener page active while Disney+ plays in Picture in Picture. Headphones
-cannot be transcribed through the microphone. iOS may still pause background
-audio capture, so same-phone playback depends on iOS and Disney+ behavior.
-
 ## Discord presence
 
 GitHub Pages cannot securely store a Discord webhook URL or provide a
