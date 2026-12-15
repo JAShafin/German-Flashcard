@@ -13,11 +13,23 @@ const listenerSavedList = document.getElementById("listener-saved-list");
 const listenerDownloadButton = document.getElementById("listener-download");
 const listenerSection = document.getElementById("live-listener");
 const listenerRecognitionConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
+const listenerWorkerStorageKey = "liveGermanListener.workerUrl";
+const listenerWorkerUrlInput = document.getElementById("listener-worker-url");
 
 let listenerRecognition = null;
 let listenerIsActive = false;
 let listenerRecognitionStarted = false;
 let listenerRestartTimer = null;
+let listenerMediaStream = null;
+let listenerAudioContext = null;
+let listenerAudioResumePromise = null;
+let listenerAudioSource = null;
+let listenerAudioProcessor = null;
+let listenerSilentGain = null;
+let listenerSocket = null;
+let listenerSocketReady = false;
+let listenerReconnectTimer = null;
+let listenerReconnectAttempts = 0;
 let selectedListenerText = "";
 let currentLookup = null;
 let savedListenerPhrases = loadSavedListenerPhrases();
@@ -56,7 +68,7 @@ function setListenerActive(active) {
     listenerStopButton.disabled = !active;
 }
 
-function createListenerRecognition() {
+function createBrowserRecognition() {
     if (!listenerRecognitionConstructor) {
         listenerStatus.textContent = "Live speech recognition is not supported in this browser. Try a supported version of Chrome or Safari.";
         return null;
@@ -113,7 +125,7 @@ function createListenerRecognition() {
             try {
                 recognition.start();
                 listenerRecognitionStarted = true;
-                listenerStatus.textContent = "Listening in German…";
+                listenerStatus.textContent = "Listening with browser speech recognition…";
             } catch (error) {
                 listenerStatus.textContent = `Could not resume speech recognition: ${error.message}`;
                 setListenerActive(false);
@@ -124,31 +136,293 @@ function createListenerRecognition() {
     return recognition;
 }
 
-function startLiveListening() {
-    if (listenerIsActive) return;
+function startBrowserRecognition() {
     if (!listenerRecognitionConstructor) {
         listenerStatus.textContent = "Live speech recognition is not supported in this browser. Try a supported version of Chrome or Safari.";
+        setListenerActive(false);
         return;
     }
 
-    listenerRecognition = createListenerRecognition();
+    listenerRecognition = createBrowserRecognition();
     if (!listenerRecognition) return;
 
-    setListenerActive(true);
-    listenerStatus.textContent = "Requesting microphone access…";
     try {
         listenerRecognition.start();
         listenerRecognitionStarted = true;
-        listenerStatus.textContent = "Listening in German…";
+        listenerStatus.textContent = "Listening with browser speech recognition…";
     } catch (error) {
         setListenerActive(false);
         listenerStatus.textContent = `Could not start speech recognition: ${error.message}`;
     }
 }
 
+function getListenerWorkerEndpoint() {
+    const value = listenerWorkerUrlInput.value.trim();
+    if (!value) return "";
+
+    try {
+        const url = new URL(value);
+        if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) {
+            throw new Error("Use an HTTPS Worker URL.");
+        }
+        if (url.username || url.password || url.search || url.hash) {
+            throw new Error("Enter only the Worker URL, without credentials or query parameters.");
+        }
+        if (url.pathname === "/" || url.pathname === "") {
+            url.pathname = "/token";
+        }
+        return url.href;
+    } catch (error) {
+        throw new Error(`Invalid transcription Worker URL: ${error.message}`);
+    }
+}
+
+function saveListenerWorkerUrl() {
+    try {
+        const endpoint = getListenerWorkerEndpoint();
+        if (!endpoint) {
+            localStorage.removeItem(listenerWorkerStorageKey);
+            listenerStatus.textContent = "Worker URL cleared. The browser recognizer will be used.";
+        } else {
+            localStorage.setItem(listenerWorkerStorageKey, endpoint);
+            listenerStatus.textContent = "Live transcription Worker URL saved on this device.";
+        }
+    } catch (error) {
+        listenerStatus.textContent = error.message;
+    }
+}
+
+async function startLiveListening() {
+    if (listenerIsActive) return;
+
+    let endpoint;
+    try {
+        endpoint = getListenerWorkerEndpoint();
+    } catch (error) {
+        listenerStatus.textContent = error.message;
+        return;
+    }
+
+    setListenerActive(true);
+    if (!endpoint) {
+        listenerStatus.textContent = "No Worker URL is set; using browser speech recognition.";
+        startBrowserRecognition();
+        return;
+    }
+
+    listenerStatus.textContent = "Requesting microphone access…";
+    try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Microphone access requires a supported browser on HTTPS.");
+        }
+        prepareGoogleAudioContext();
+        listenerMediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+                channelCount: { ideal: 1 },
+                echoCancellation: { ideal: false },
+                noiseSuppression: { ideal: false },
+                autoGainControl: { ideal: false }
+            },
+            video: false
+        });
+        await listenerAudioResumePromise;
+        await listenerAudioContext.resume();
+        listenerAudioResumePromise = null;
+        await startGoogleAudioCapture();
+        await connectGoogleLiveTranscription(endpoint);
+    } catch (error) {
+        stopLiveListening();
+        listenerStatus.textContent = `Could not start live transcription: ${error.message}`;
+    }
+}
+
+function prepareGoogleAudioContext() {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+        throw new Error("This browser does not support live audio capture.");
+    }
+    listenerAudioContext = new AudioContextConstructor();
+    listenerAudioResumePromise = listenerAudioContext.resume().catch(error => error);
+}
+
+async function startGoogleAudioCapture() {
+    listenerAudioSource = listenerAudioContext.createMediaStreamSource(listenerMediaStream);
+    listenerAudioProcessor = listenerAudioContext.createScriptProcessor(4096, 1, 1);
+    listenerSilentGain = listenerAudioContext.createGain();
+    listenerSilentGain.gain.value = 0;
+
+    listenerAudioProcessor.onaudioprocess = event => {
+        if (!listenerIsActive || !listenerSocketReady || !listenerSocket || listenerSocket.readyState !== WebSocket.OPEN) {
+            return;
+        }
+        const samples = event.inputBuffer.getChannelData(0);
+        const pcm = resampleToPcm16(samples, listenerAudioContext.sampleRate, 16_000);
+        listenerSocket.send(JSON.stringify({
+            realtimeInput: {
+                audio: {
+                    data: arrayBufferToBase64(pcm),
+                    mimeType: "audio/pcm;rate=16000"
+                }
+            }
+        }));
+    };
+
+    listenerAudioSource.connect(listenerAudioProcessor);
+    listenerAudioProcessor.connect(listenerSilentGain);
+    listenerSilentGain.connect(listenerAudioContext.destination);
+}
+
+function resampleToPcm16(samples, inputRate, outputRate) {
+    const ratio = inputRate / outputRate;
+    const outputLength = Math.floor(samples.length / ratio);
+    const pcm = new Int16Array(outputLength);
+
+    for (let outputIndex = 0; outputIndex < outputLength; outputIndex++) {
+        const start = Math.floor(outputIndex * ratio);
+        const end = Math.min(Math.floor((outputIndex + 1) * ratio), samples.length);
+        let total = 0;
+        for (let inputIndex = start; inputIndex < end; inputIndex++) {
+            total += samples[inputIndex];
+        }
+        const sample = total / Math.max(1, end - start);
+        const clamped = Math.max(-1, Math.min(1, sample));
+        pcm[outputIndex] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+    }
+    return pcm.buffer;
+}
+
+function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (let index = 0; index < bytes.length; index += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+    }
+    return btoa(binary);
+}
+
+async function connectGoogleLiveTranscription(endpoint) {
+    if (!listenerIsActive) return;
+    listenerSocketReady = false;
+    listenerStatus.textContent = listenerReconnectAttempts
+        ? "Reconnecting to live transcription…"
+        : "Connecting to live transcription…";
+
+    const tokenResponse = await fetch(endpoint, {
+        method: "POST",
+        headers: { Accept: "application/json" }
+    });
+    const tokenData = await tokenResponse.json();
+    if (!tokenResponse.ok) {
+        throw new Error(tokenData.error || `Transcription Worker returned HTTP ${tokenResponse.status}.`);
+    }
+    if (!tokenData.token) {
+        throw new Error("The transcription Worker did not return a session token.");
+    }
+
+    const socketUrl = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
+    const socket = new WebSocket(`${socketUrl}?access_token=${encodeURIComponent(tokenData.token)}`);
+    listenerSocket = socket;
+
+    socket.onopen = () => {
+        if (listenerSocket !== socket || !listenerIsActive) return;
+        socket.send(JSON.stringify({
+            setup: {
+                model: "models/gemini-transcribe-live-1",
+                generationConfig: { responseModalities: ["TEXT"] },
+                inputAudioTranscription: {
+                    languageCodes: ["de-DE"],
+                    mode: "VERBATIM"
+                }
+            }
+        }));
+    };
+
+    socket.onmessage = async event => {
+        if (listenerSocket !== socket) return;
+        let message;
+        try {
+            const raw = typeof event.data === "string" ? event.data : await event.data.text();
+            message = JSON.parse(raw);
+        } catch (error) {
+            listenerStatus.textContent = `Could not read transcription response: ${error.message}`;
+            return;
+        }
+
+        if (message.setupComplete) {
+            listenerSocketReady = true;
+            listenerReconnectAttempts = 0;
+            listenerStatus.textContent = "Listening through the microphone…";
+            return;
+        }
+
+        if (message.error) {
+            listenerStatus.textContent = `Transcription service error: ${message.error.message || "Unknown error"}.`;
+            socket.close();
+            return;
+        }
+
+        if (message.goAway) {
+            listenerStatus.textContent = "Refreshing the live transcription session…";
+            socket.close(1000, "Google requested a new session");
+            return;
+        }
+
+        const content = message.serverContent;
+        if (!content) return;
+        if (content.interimInputTranscription) {
+            listenerInterimText.textContent = content.interimInputTranscription.text || "";
+            listenerTranscriptEmpty.hidden = Boolean(listenerFinalText.textContent || listenerInterimText.textContent);
+            listenerTranscript.scrollTop = listenerTranscript.scrollHeight;
+        }
+        if (content.inputTranscription) {
+            const transcript = content.inputTranscription.text || "";
+            if (transcript) listenerFinalText.textContent += `${transcript} `;
+            listenerInterimText.textContent = "";
+            listenerTranscriptEmpty.hidden = Boolean(listenerFinalText.textContent);
+            listenerTranscript.scrollTop = listenerTranscript.scrollHeight;
+        }
+    };
+
+    socket.onerror = () => {
+        if (listenerSocket === socket && listenerIsActive) {
+            listenerStatus.textContent = "Live transcription connection failed.";
+        }
+    };
+
+    socket.onclose = () => {
+        if (listenerSocket !== socket || !listenerIsActive) return;
+        listenerSocket = null;
+        listenerSocketReady = false;
+        scheduleGoogleReconnect(endpoint);
+    };
+}
+
+function scheduleGoogleReconnect(endpoint, error) {
+    if (!listenerIsActive) return;
+    listenerReconnectAttempts++;
+    if (listenerReconnectAttempts > 6) {
+        stopLiveListening();
+        listenerStatus.textContent = error
+            ? `Live transcription stopped after repeated errors: ${error.message}`
+            : "Live transcription disconnected repeatedly. Check your connection and Worker setup, then start again.";
+        return;
+    }
+
+    const delay = Math.min(1000 * (2 ** (listenerReconnectAttempts - 1)), 15_000);
+    listenerStatus.textContent = error
+        ? `Reconnect failed: ${error.message}. Trying again…`
+        : "Reconnecting to live transcription…";
+    listenerReconnectTimer = window.setTimeout(() => {
+        connectGoogleLiveTranscription(endpoint).catch(reconnectError => {
+            scheduleGoogleReconnect(endpoint, reconnectError);
+        });
+    }, delay);
+}
+
 function stopLiveListening() {
     setListenerActive(false);
     window.clearTimeout(listenerRestartTimer);
+    window.clearTimeout(listenerReconnectTimer);
     if (listenerRecognition && listenerRecognitionStarted) {
         listenerRecognition.stop();
         listenerRecognitionStarted = false;
@@ -156,6 +430,37 @@ function stopLiveListening() {
     if (listenerRecognition) {
         listenerRecognition = null;
     }
+    if (listenerSocket) {
+        if (listenerSocket.readyState === WebSocket.OPEN) {
+            listenerSocket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+        }
+        listenerSocket.close(1000, "Listener stopped");
+        listenerSocket = null;
+    }
+    listenerSocketReady = false;
+    listenerReconnectAttempts = 0;
+    if (listenerAudioProcessor) {
+        listenerAudioProcessor.disconnect();
+        listenerAudioProcessor.onaudioprocess = null;
+        listenerAudioProcessor = null;
+    }
+    if (listenerAudioSource) {
+        listenerAudioSource.disconnect();
+        listenerAudioSource = null;
+    }
+    if (listenerSilentGain) {
+        listenerSilentGain.disconnect();
+        listenerSilentGain = null;
+    }
+    if (listenerMediaStream) {
+        listenerMediaStream.getTracks().forEach(track => track.stop());
+        listenerMediaStream = null;
+    }
+    if (listenerAudioContext) {
+        listenerAudioContext.close().catch(error => console.warn("Could not close audio context:", error));
+        listenerAudioContext = null;
+    }
+    listenerAudioResumePromise = null;
     if (listenerStatus) listenerStatus.textContent = "Not listening";
 }
 
@@ -380,5 +685,12 @@ function downloadSavedPhrases() {
 
 document.getElementById("tab-grammar").addEventListener("click", closeLiveListener);
 window.addEventListener("pagehide", stopLiveListening);
+
+try {
+    const savedWorkerUrl = localStorage.getItem(listenerWorkerStorageKey);
+    if (savedWorkerUrl) listenerWorkerUrlInput.value = savedWorkerUrl.replace(/\/token\/?$/, "");
+} catch (error) {
+    listenerStatus.textContent = `Could not load transcription Worker URL: ${error.message}`;
+}
 
 renderSavedListenerPhrases();

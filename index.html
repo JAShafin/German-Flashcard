@@ -6,7 +6,7 @@
     <!-- STRICT VIEWPORT: Prevents zooming so the back button never gets cut off -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>German Vocabulary Flashcards</title>
-    <link rel="stylesheet" href="style.css?v=20261215-1" />
+    <link rel="stylesheet" href="style.css?v=20261215-2" />
 
     <style>
         /* Preserve the original Home button position while reserving card space below it. */
@@ -130,8 +130,8 @@
                 <div class="grammar-heading">
                     <p class="eyebrow">Flashcards · Listening</p>
                     <h3 id="live-listener-title">Live German Listener</h3>
-                    <p>Play speech through speakers near your device, then start listening. Select any recognized text
-                        to look it up.</p>
+                    <p>Play the show through your iPhone speaker, keep this page open while it plays in Picture in
+                        Picture, and select recognized text to look it up.</p>
                 </div>
 
                 <div class="listener-controls">
@@ -139,6 +139,16 @@
                     <button id="listener-stop" type="button" onclick="stopLiveListening()" disabled>Stop</button>
                     <span id="listener-status" role="status" aria-live="polite">Not listening</span>
                 </div>
+
+                <details class="listener-setup">
+                    <summary>Connect live transcription</summary>
+                    <p>Enter the URL of the deployed secure transcription Worker. Keep your Google API key in the
+                        Worker secret settings, never in this page.</p>
+                    <label for="listener-worker-url">Transcription Worker URL</label>
+                    <input id="listener-worker-url" type="url" inputmode="url"
+                        placeholder="https://your-worker.workers.dev">
+                    <button id="listener-save-worker" type="button" onclick="saveListenerWorkerUrl()">Save URL</button>
+                </details>
 
                 <div class="listener-transcript-panel">
                     <h4>German transcript</h4>
@@ -349,7 +359,7 @@
     <script src="grammar.js?v=20261001-4"></script>
     <script src="dative-game.js"></script>
     <script src="verb.js"></script>
-    <script src="live-listener.js"></script>
+    <script src="live-listener.js?v=20261215-2"></script>
 </body>
 
 </html>

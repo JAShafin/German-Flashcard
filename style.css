@@ -1041,6 +1041,50 @@ img {
     font-size: 14px;
 }
 
+.listener-setup {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+}
+
+.listener-setup summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.listener-setup p {
+    line-height: 1.5;
+}
+
+.listener-setup label {
+    display: block;
+    margin: 10px 0 5px;
+    font-weight: bold;
+}
+
+.listener-setup input {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px;
+    border: 1px solid #aaa;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 16px;
+}
+
+.listener-setup button {
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 8px 14px;
+    border: 1px solid #aaa;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 14px;
+}
+
 .listener-transcript-panel,
 .listener-lookup-result,
 .listener-saved-panel {
