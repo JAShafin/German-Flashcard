@@ -385,6 +385,13 @@
 
             let activeMode = null;
             let timerId = null;
+            let seenCards = new Set();
+
+            function getCurrentCardText(mode) {
+                const id = mode === 'verb' ? 'verb-front' : 'card-front';
+                const el = document.getElementById(id);
+                return el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+            }
 
             function syncButtonVisibility() {
                 const mainWrap = document.getElementById('autoplay-main-wrap');
@@ -420,6 +427,7 @@
                     clearTimeout(timerId);
                     timerId = null;
                 }
+                seenCards.clear();
                 if (activeMode) {
                     updateButton(activeMode, false);
                     activeMode = null;
@@ -461,6 +469,14 @@
                     return;
                 }
 
+                // Stop automatically if we've wrapped back to a word already played this round
+                const currentWord = getCurrentCardText(mode);
+                if (!currentWord || seenCards.has(currentWord)) {
+                    stopAutoplay();
+                    return;
+                }
+                seenCards.add(currentWord);
+
                 // 1. Wait for any front-of-card speech to finish
                 waitForSpeechToFinish(() => {
                     if (activeMode !== mode || !cfg.isVisible()) {
@@ -493,6 +509,7 @@
                 stopAutoplay();
                 if (!AUTOPLAY_CONFIG[mode] || !AUTOPLAY_CONFIG[mode].isVisible()) return;
                 activeMode = mode;
+                seenCards.clear();
                 updateButton(mode, true);
                 runStep(mode);
             };
