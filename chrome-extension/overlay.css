@@ -1,0 +1,58 @@
+#german-live-caption-overlay {
+    position: fixed !important;
+    z-index: 2147483647 !important;
+    left: 50%;
+    bottom: 10%;
+    display: block;
+    transform: translate(-50%, -50%);
+    max-height: 28vh;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    text-align: center;
+    pointer-events: none;
+    user-select: none;
+}
+
+#german-live-caption-overlay[data-fullscreen="true"] {
+    position: absolute !important;
+}
+
+#german-live-caption-overlay[hidden],
+#german-live-caption-overlay [hidden] {
+    display: none !important;
+}
+
+#german-live-caption-overlay .german-live-caption-text {
+    display: inline-block;
+    padding: .18em .42em;
+    border-radius: .16em;
+    background: rgba(0, 0, 0, .76);
+    color: #fff;
+    font-size: clamp(24px, 3.2vw, 48px);
+    font-weight: 700;
+    line-height: 1.28;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 2px #000;
+}
+
+#german-live-caption-overlay .german-live-caption-text.is-interim {
+    opacity: .88;
+}
+
+#german-live-caption-overlay .german-live-caption-status {
+    display: inline-block;
+    padding: .35em .65em;
+    border-radius: .25em;
+    background: rgba(0, 0, 0, .82);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#german-live-caption-overlay .german-live-caption-status.is-error {
+    background: rgba(110, 0, 0, .92);
+}

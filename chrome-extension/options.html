@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>German Caption Companion Settings</title>
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <main>
+        <h1>German Caption Companion</h1>
+        <p>Set a Gemini API key to enable live German captions. The key is stored in this Chrome profile and sent to Google only when you start captions. Live transcription uses your Gemini API quota; installing the extension does not.</p>
+        <label for="api-key">Google Gemini API key</label>
+        <input id="api-key" type="password" autocomplete="off" spellcheck="false"
+            placeholder="Paste your Gemini API key">
+        <div class="actions">
+            <button id="save-key" type="button">Save key</button>
+            <button id="remove-key" class="secondary" type="button">Remove key</button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script src="options.js"></script>
+</body>
+</html>
