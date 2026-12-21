@@ -178,14 +178,11 @@
                     style="visibility: hidden; padding: 6px 12px; border: 2px solid #555; border-radius: 6px; background-color: #fff; color: #333; font-weight: bold; cursor: pointer; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">Practice</button>
 
                 <!-- Gender Buttons -->
-                <button id="btn-der" onclick="checkArticle('der')"
-                    class="gender-button gender-der"
+                <button id="btn-der" onclick="checkArticle('der')" class="gender-button gender-der"
                     style="padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-size: 14px;">der</button>
-                <button id="btn-die" onclick="checkArticle('die')"
-                    class="gender-button gender-die"
+                <button id="btn-die" onclick="checkArticle('die')" class="gender-button gender-die"
                     style="padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-size: 14px;">die</button>
-                <button id="btn-das" onclick="checkArticle('das')"
-                    class="gender-button gender-das"
+                <button id="btn-das" onclick="checkArticle('das')" class="gender-button gender-das"
                     style="padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-size: 14px;">das</button>
 
                 <div id="article-retry-row" class="article-retry-row" style="display: none;">
@@ -208,7 +205,8 @@
                     <div id="sentence-box" class="sentence-box" style="display: none;">
                         <div class="sentence-de-line">
                             <p id="sentence-de" class="sentence-de"></p>
-                            <button type="button" class="btn-sentence-speak" onclick="speakSentence()" title="Listen to sentence">🔊</button>
+                            <button type="button" class="btn-sentence-speak" onclick="speakSentence()"
+                                title="Listen to sentence">🔊</button>
                         </div>
                         <p id="sentence-en" class="sentence-en"></p>
                     </div>
@@ -218,8 +216,16 @@
 
             <!-- Progress Counter -->
             <div id="progress-counter"
-                style="display: none; text-align: center; font-weight: bold; color: #555; margin-bottom: 60px; font-size: 16px;">
+                style="display: none; text-align: center; font-weight: bold; color: #555; margin-bottom: 16px; font-size: 16px;">
                 0 / 0 Learned
+            </div>
+
+            <!-- Main Autoplay Button (hidden until a flashcard is open) -->
+            <div id="autoplay-main-wrap" style="display: none; text-align: center; margin-bottom: 60px;">
+                <button id="btn-autoplay-main" type="button" onclick="toggleAutoplay('main')"
+                    style="padding: 8px 18px; border: 2px solid #1976d2; border-radius: 6px; background: #fff; color: #1976d2; font-weight: bold; cursor: pointer; font-size: 14px;">
+                    ▶ Autoplay
+                </button>
             </div>
         </div>
 
@@ -299,6 +305,14 @@
                         Back</button>
                     <div id="verb-progress" style="font-weight: bold; color: #555;">0 / 0</div>
                 </div>
+
+                <!-- Verb Autoplay Button -->
+                <div style="text-align: center; margin-top: 20px;">
+                    <button id="btn-autoplay-verb" type="button" onclick="toggleAutoplay('verb')"
+                        style="padding: 8px 18px; border: 2px solid #1976d2; border-radius: 6px; background: #fff; color: #1976d2; font-weight: bold; cursor: pointer; font-size: 14px;">
+                        ▶ Autoplay
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -316,6 +330,182 @@
     <script src="grammar.js?v=20261001-4"></script>
     <script src="dative-game.js"></script>
     <script src="verb.js"></script>
+
+    <!-- Hands-Free Autoplay (uses your existing buttons & voice without changing them) -->
+    <script>
+        (function () {
+            const AUTOPLAY_CONFIG = {
+                main: {
+                    buttonId: 'btn-autoplay-main',
+                    isVisible: () => {
+                        const el = document.getElementById('flashcard');
+                        return el && getComputedStyle(el).display !== 'none';
+                    },
+                    flip: () => {
+                        const btn = document.getElementById('btn-flip');
+                        if (btn && getComputedStyle(btn).display !== 'none') {
+                            btn.click();
+                        } else if (typeof flipCard === 'function') {
+                            flipCard();
+                        }
+                    },
+                    next: () => {
+                        const btn = document.getElementById('btn-practice');
+                        if (btn && getComputedStyle(btn).visibility !== 'hidden') {
+                            btn.click();
+                        } else if (typeof nextWord === 'function') {
+                            nextWord();
+                        }
+                    }
+                },
+                verb: {
+                    buttonId: 'btn-autoplay-verb',
+                    isVisible: () => {
+                        const el = document.getElementById('verb-flashcard-area');
+                        return el && getComputedStyle(el).display !== 'none';
+                    },
+                    flip: () => {
+                        const btn = document.getElementById('verb-btn-flip');
+                        if (btn && getComputedStyle(btn).display !== 'none') {
+                            btn.click();
+                        } else if (typeof flipVerbCard === 'function') {
+                            flipVerbCard();
+                        }
+                    },
+                    next: () => {
+                        const btn = document.getElementById('verb-btn-practice');
+                        if (btn && getComputedStyle(btn).display !== 'none') {
+                            btn.click();
+                        } else if (typeof practiceVerbCard === 'function') {
+                            practiceVerbCard();
+                        }
+                    }
+                }
+            };
+
+            let activeMode = null;
+            let timerId = null;
+
+            function syncButtonVisibility() {
+                const mainWrap = document.getElementById('autoplay-main-wrap');
+                if (mainWrap) {
+                    mainWrap.style.display = AUTOPLAY_CONFIG.main.isVisible() ? 'block' : 'none';
+                }
+            }
+            new MutationObserver(syncButtonVisibility).observe(document.body, {
+                attributes: true,
+                subtree: true,
+                attributeFilter: ['style', 'class']
+            });
+            syncButtonVisibility();
+
+            function updateButton(mode, running) {
+                const cfg = AUTOPLAY_CONFIG[mode];
+                if (!cfg) return;
+                const btn = document.getElementById(cfg.buttonId);
+                if (!btn) return;
+                if (running) {
+                    btn.textContent = '⏸ Stop Autoplay';
+                    btn.style.background = '#1976d2';
+                    btn.style.color = '#fff';
+                } else {
+                    btn.textContent = '▶ Autoplay';
+                    btn.style.background = '#fff';
+                    btn.style.color = '#1976d2';
+                }
+            }
+
+            function stopAutoplay() {
+                if (timerId) {
+                    clearTimeout(timerId);
+                    timerId = null;
+                }
+                if (activeMode) {
+                    updateButton(activeMode, false);
+                    activeMode = null;
+                }
+            }
+
+            // Wait until the app's own speechSynthesis finishes playing, then call callback
+            function waitForSpeechToFinish(callback, startedSpeaking) {
+                if (!activeMode) return;
+                if (!('speechSynthesis' in window)) {
+                    timerId = setTimeout(callback, 1500);
+                    return;
+                }
+
+                const busy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+                if (busy) {
+                    timerId = setTimeout(() => waitForSpeechToFinish(callback, true), 250);
+                } else if (startedSpeaking) {
+                    // Speech just finished playing
+                    timerId = setTimeout(callback, 800);
+                } else {
+                    // Give the app a moment to start speaking, otherwise continue after a pause
+                    timerId = setTimeout(() => {
+                        const nowBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+                        if (nowBusy) {
+                            waitForSpeechToFinish(callback, true);
+                        } else {
+                            timerId = setTimeout(callback, 1500);
+                        }
+                    }, 600);
+                }
+            }
+
+            function runStep(mode) {
+                if (activeMode !== mode) return;
+                const cfg = AUTOPLAY_CONFIG[mode];
+                if (!cfg.isVisible()) {
+                    stopAutoplay();
+                    return;
+                }
+
+                // 1. Wait for any front-of-card speech to finish
+                waitForSpeechToFinish(() => {
+                    if (activeMode !== mode || !cfg.isVisible()) {
+                        stopAutoplay();
+                        return;
+                    }
+
+                    // 2. Click Flip so your own JS flips the card and plays its normal sound
+                    cfg.flip();
+
+                    // 3. Wait for the back-of-card speech to finish, then move to the next card
+                    waitForSpeechToFinish(() => {
+                        if (activeMode !== mode || !cfg.isVisible()) {
+                            stopAutoplay();
+                            return;
+                        }
+                        cfg.next();
+
+                        // 4. Repeat on the next card
+                        timerId = setTimeout(() => runStep(mode), 500);
+                    }, false);
+                }, false);
+            }
+
+            window.toggleAutoplay = function (mode) {
+                if (activeMode === mode) {
+                    stopAutoplay();
+                    return;
+                }
+                stopAutoplay();
+                if (!AUTOPLAY_CONFIG[mode] || !AUTOPLAY_CONFIG[mode].isVisible()) return;
+                activeMode = mode;
+                updateButton(mode, true);
+                runStep(mode);
+            };
+
+            document.addEventListener('click', (e) => {
+                if (!activeMode) return;
+                const navIds = ['home-button', 'tab-flashcards', 'tab-grammar'];
+                if (navIds.includes(e.target.id) || e.target.classList.contains('grammar-back')) {
+                    stopAutoplay();
+                }
+            });
+        })();
+    </script>
 </body>
 
 </html>
