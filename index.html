@@ -6,7 +6,7 @@
     <!-- STRICT VIEWPORT: Prevents zooming so the back button never gets cut off -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>German Vocabulary Flashcards</title>
-    <link rel="stylesheet" href="style.css?v=20261018-10" />
+    <link rel="stylesheet" href="style.css?v=20261221-1" />
 
     <style>
         /* Preserve the original Home button position while reserving card space below it. */
@@ -202,6 +202,18 @@
                 <button id="btn-learned" onclick="markAsLearned()"
                     style="visibility: hidden; padding: 6px 12px; border: 2px solid #555; border-radius: 6px; background-color: #fff; color: #333; font-weight: bold; cursor: pointer; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">Learned</button>
 
+                <!-- Goethe Sentence Button & Box (shown only after flip in Goethe section) -->
+                <div id="sentence-row" class="sentence-row" style="display: none;">
+                    <button id="btn-sentence" onclick="toggleSentence()">Sentence</button>
+                    <div id="sentence-box" class="sentence-box" style="display: none;">
+                        <div class="sentence-de-line">
+                            <p id="sentence-de" class="sentence-de"></p>
+                            <button type="button" class="btn-sentence-speak" onclick="speakSentence()" title="Listen to sentence">🔊</button>
+                        </div>
+                        <p id="sentence-en" class="sentence-en"></p>
+                    </div>
+                </div>
+
             </div>
 
             <!-- Progress Counter -->
@@ -298,7 +310,8 @@
     <!-- JavaScript -->
     <script src="words.js"></script>
     <script src="goethe-words.js"></script>
-    <script src="script.js?v=20261018-8"></script>
+    <script src="goethe-sentences.js?v=20261221-1"></script>
+    <script src="script.js?v=20261221-1"></script>
     <script src="extra-grammar.js?v=3"></script>
     <script src="grammar.js?v=20261001-4"></script>
     <script src="dative-game.js"></script>

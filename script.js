@@ -67,6 +67,11 @@ const btnFlip = document.getElementById("btn-flip");
 const btnLearned = document.getElementById("btn-learned");
 const progressCounter = document.getElementById("progress-counter");
 const articleRetryRow = document.getElementById("article-retry-row");
+const sentenceRow = document.getElementById("sentence-row");
+const btnSentence = document.getElementById("btn-sentence");
+const sentenceBox = document.getElementById("sentence-box");
+const sentenceDe = document.getElementById("sentence-de");
+const sentenceEn = document.getElementById("sentence-en");
 
 let words = [];
 let currentIndex = 0;
@@ -319,6 +324,7 @@ function loadWord() {
     btnDas.style.backgroundColor = "#fff"; btnDas.style.color = "#333";
     flashcard.classList.remove("gender-der", "gender-die", "gender-das");
     articleRetryRow.style.display = "none";
+    resetSentenceUI();
 
     const word = words[currentIndex];
     let frontText = word.german;
@@ -417,6 +423,7 @@ function checkArticle(guess) {
     }
 
     const word = words[currentIndex];
+    updateSentenceButtonVisibility();
     speak(`${word.german}. It means: ${word.english}`);
 }
 
@@ -428,6 +435,7 @@ function retryArticle(guess) {
 
 function flipCard() {
     flashcard.classList.toggle("flipped");
+    updateSentenceButtonVisibility();
     const word = words[currentIndex];
     speak(`${word.german}. It means: ${word.english}`);
 }
@@ -487,6 +495,7 @@ function goHome() {
     homeButton.style.display = "none";
     undoButton.style.display = "none";
     progressCounter.style.display = "none";
+    resetSentenceUI();
 
     document.getElementById("tab-nav").style.display = "flex";
 
@@ -507,6 +516,55 @@ function speak(text) {
     speechSynthesis.speak(utterance);
 }
 
+function getGoetheSentenceKey(wordObj) {
+    const german = (wordObj.german || "").trim().toLowerCase();
+    const english = (wordObj.english || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return `${german}|${english}`;
+}
+
+function getCurrentGoetheSentence() {
+    if (currentDeckType !== "goethe") return null;
+    if (typeof goetheSentences === "undefined" || !words || !words[currentIndex]) return null;
+    const word = words[currentIndex];
+    const key = getGoetheSentenceKey(word);
+    return goetheSentences[key] || null;
+}
+
+function resetSentenceUI() {
+    if (sentenceRow) sentenceRow.style.display = "none";
+    if (sentenceBox) sentenceBox.style.display = "none";
+    if (btnSentence) btnSentence.innerText = "Sentence";
+    if (sentenceDe) sentenceDe.innerText = "";
+    if (sentenceEn) sentenceEn.innerText = "";
+}
+
+function updateSentenceButtonVisibility() {
+    if (!sentenceRow || !btnSentence || !sentenceBox) return;
+    const isFlipped = flashcard.classList.contains("flipped");
+    const entry = getCurrentGoetheSentence();
+    if (isFlipped && entry && entry.de && entry.en) {
+        sentenceDe.innerText = entry.de;
+        sentenceEn.innerText = entry.en;
+        sentenceRow.style.display = "flex";
+    } else {
+        resetSentenceUI();
+    }
+}
+
+function toggleSentence() {
+    if (!sentenceBox || !btnSentence) return;
+    const isHidden = sentenceBox.style.display === "none";
+    sentenceBox.style.display = isHidden ? "block" : "none";
+    btnSentence.innerText = isHidden ? "Hide Sentence" : "Sentence";
+}
+
+function speakSentence() {
+    const entry = getCurrentGoetheSentence();
+    if (entry && entry.de) {
+        speak(entry.de);
+    }
+}
+
 // ============================================================
 // TAB NAVIGATION
 // ============================================================
@@ -514,6 +572,7 @@ function speak(text) {
 function switchTab(tab) {
     flashcard.classList.remove("flipped");
     undoButton.style.display = "none";
+    resetSentenceUI();
 
     const flashcardsSection = document.getElementById("flashcards-section");
     const grammarSection = document.getElementById("grammar-section");
