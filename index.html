@@ -386,6 +386,7 @@
             let activeMode = null;
             let timerId = null;
             let seenCards = new Set();
+            let completedCount = 0;
 
             function getCurrentCardText(mode) {
                 const id = mode === 'verb' ? 'verb-front' : 'card-front';
@@ -412,7 +413,9 @@
                 const btn = document.getElementById(cfg.buttonId);
                 if (!btn) return;
                 if (running) {
-                    btn.textContent = '⏸ Stop Autoplay';
+                    btn.textContent = completedCount > 0
+                        ? `⏸ Stop Autoplay (${completedCount})`
+                        : '⏸ Stop Autoplay';
                     btn.style.background = '#1976d2';
                     btn.style.color = '#fff';
                 } else {
@@ -428,6 +431,7 @@
                     timerId = null;
                 }
                 seenCards.clear();
+                completedCount = 0;
                 if (activeMode) {
                     updateButton(activeMode, false);
                     activeMode = null;
@@ -493,6 +497,8 @@
                             stopAutoplay();
                             return;
                         }
+                        completedCount += 1;
+                        updateButton(mode, true);
                         cfg.next();
 
                         // 4. Repeat on the next card
@@ -510,6 +516,7 @@
                 if (!AUTOPLAY_CONFIG[mode] || !AUTOPLAY_CONFIG[mode].isVisible()) return;
                 activeMode = mode;
                 seenCards.clear();
+                completedCount = 0;
                 updateButton(mode, true);
                 runStep(mode);
             };
