@@ -32,6 +32,16 @@
             margin-right: 15px !important;
         }
 
+        /* Autoplay hiding: force-hide container and progress during autoplay */
+        .autoplay-hide {
+            display: none !important;
+        }
+
+        /* Adjust autoplay wrap to move up when interacting elements are hidden */
+        .autoplay-move-up {
+            margin-top: 20px !important;
+        }
+
         /* MOBILE CSS: Fixes top clash and minimizes side spaces */
         @media (max-width: 600px) {
             body {
@@ -199,19 +209,19 @@
                 <button id="btn-learned" onclick="markAsLearned()"
                     style="visibility: hidden; padding: 6px 12px; border: 2px solid #555; border-radius: 6px; background-color: #fff; color: #333; font-weight: bold; cursor: pointer; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">Learned</button>
 
-                <!-- Goethe Sentence Button & Box (shown only after flip in Goethe section) -->
-                <div id="sentence-row" class="sentence-row" style="display: none;">
-                    <button id="btn-sentence" onclick="toggleSentence()">Sentence</button>
-                    <div id="sentence-box" class="sentence-box" style="display: none;">
-                        <div class="sentence-de-line">
-                            <p id="sentence-de" class="sentence-de"></p>
-                            <button type="button" class="btn-sentence-speak" onclick="speakSentence()"
-                                title="Listen to sentence">🔊</button>
-                        </div>
-                        <p id="sentence-en" class="sentence-en"></p>
-                    </div>
-                </div>
+            </div>
 
+            <!-- Goethe Sentence Button & Box (shown only after flip in Goethe section) -->
+            <div id="sentence-row" class="sentence-row" style="display: none; text-align: center; margin-top: 10px;">
+                <button id="btn-sentence" onclick="toggleSentence()">Sentence</button>
+                <div id="sentence-box" class="sentence-box" style="display: none; text-align: left; border: 1px solid #ccc; padding: 10px; margin-top: 10px; border-radius: 6px;">
+                    <div class="sentence-de-line" style="display: flex; justify-content: space-between; align-items: center;">
+                        <p id="sentence-de" class="sentence-de" style="margin: 0;"></p>
+                        <button type="button" class="btn-sentence-speak" onclick="speakSentence()"
+                            title="Listen to sentence">🔊</button>
+                    </div>
+                    <p id="sentence-en" class="sentence-en" style="margin-top: 8px;"></p>
+                </div>
             </div>
 
             <!-- Progress Counter -->
@@ -222,10 +232,16 @@
 
             <!-- Main Autoplay Button (hidden until a flashcard is open) -->
             <div id="autoplay-main-wrap" style="display: none; text-align: center; margin-bottom: 60px;">
-                <button id="btn-autoplay-main" type="button" onclick="toggleAutoplay('main')"
-                    style="padding: 8px 18px; border: 2px solid #1976d2; border-radius: 6px; background: #fff; color: #1976d2; font-weight: bold; cursor: pointer; font-size: 14px;">
-                    ▶ Autoplay
-                </button>
+                <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                    <button id="btn-autoplay-main" type="button" onclick="toggleAutoplay('main')"
+                        style="padding: 8px 18px; border: 2px solid #1976d2; border-radius: 6px; background: #fff; color: #1976d2; font-weight: bold; cursor: pointer; font-size: 14px;">
+                        ▶ Autoplay
+                    </button>
+                    <button id="btn-autoplay-sentences" type="button" onclick="toggleAutoplay('sentences')"
+                        style="padding: 8px 18px; border: 2px solid #1976d2; border-radius: 6px; background: #fff; color: #1976d2; font-weight: bold; cursor: pointer; font-size: 14px;">
+                        ▶ Autoplay Sentences
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -380,6 +396,29 @@
                             practiceVerbCard();
                         }
                     }
+                },
+                sentences: {
+                    buttonId: 'btn-autoplay-sentences',
+                    isVisible: () => {
+                        const el = document.getElementById('flashcard');
+                        return el && getComputedStyle(el).display !== 'none';
+                    },
+                    flip: () => {
+                        const btn = document.getElementById('btn-flip');
+                        if (btn && getComputedStyle(btn).display !== 'none') {
+                            btn.click();
+                        } else if (typeof flipCard === 'function') {
+                            flipCard();
+                        }
+                    },
+                    next: () => {
+                        const btn = document.getElementById('btn-practice');
+                        if (btn && getComputedStyle(btn).visibility !== 'hidden') {
+                            btn.click();
+                        } else if (typeof nextWord === 'function') {
+                            nextWord();
+                        }
+                    }
                 }
             };
 
@@ -387,6 +426,58 @@
             let timerId = null;
             let seenCards = new Set();
             let completedCount = 0;
+
+            // Elements to hide during autoplay (using .autoplay-hide class with !important)
+            const hiddenElementIds = ['interaction-area', 'progress-counter'];
+            const sentenceRowId = 'sentence-row';
+            let hideEnforcer = null;
+
+            function getHiddenElements() {
+                return hiddenElementIds.map(id => document.getElementById(id)).filter(el => el);
+            }
+
+            function enforceHidden(hide, mode) {
+                const elements = getHiddenElements();
+                const autoplayWrap = document.getElementById('autoplay-main-wrap');
+                const sentenceRow = document.getElementById(sentenceRowId);
+
+                if (hide) {
+                    elements.forEach(el => el.classList.add('autoplay-hide'));
+                    if (autoplayWrap) autoplayWrap.classList.add('autoplay-move-up');
+                    
+                    // Handle sentence row: show ONLY if mode is 'sentences'
+                    if (sentenceRow) {
+                        if (mode === 'sentences') {
+                            sentenceRow.classList.remove('autoplay-hide');
+                            sentenceRow.style.display = 'block';
+                        } else {
+                            sentenceRow.classList.add('autoplay-hide');
+                        }
+                    }
+                    
+                    // MutationObserver to re-apply if main app removes the class
+                    if (!hideEnforcer) {
+                        hideEnforcer = new MutationObserver(() => {
+                            if (activeMode) {
+                                elements.forEach(el => {
+                                    if (!el.classList.contains('autoplay-hide')) {
+                                        el.classList.add('autoplay-hide');
+                                    }
+                                });
+                            }
+                        });
+                        elements.forEach(el => hideEnforcer.observe(el, { attributes: true, attributeFilter: ['class', 'style'] }));
+                    }
+                } else {
+                    elements.forEach(el => el.classList.remove('autoplay-hide'));
+                    if (sentenceRow) sentenceRow.classList.remove('autoplay-hide');
+                    if (autoplayWrap) autoplayWrap.classList.remove('autoplay-move-up');
+                    if (hideEnforcer) {
+                        hideEnforcer.disconnect();
+                        hideEnforcer = null;
+                    }
+                }
+            }
 
             function getCurrentCardText(mode) {
                 const id = mode === 'verb' ? 'verb-front' : 'card-front';
@@ -408,22 +499,25 @@
             syncButtonVisibility();
 
             function updateButton(mode, running) {
-                const cfg = AUTOPLAY_CONFIG[mode];
-                if (!cfg) return;
-                const btn = document.getElementById(cfg.buttonId);
-                if (!btn) return;
-                if (running) {
-                    btn.textContent = completedCount > 0
-                        ? `⏸ Stop Autoplay (${completedCount})`
-                        : '⏸ Stop Autoplay';
-                    btn.style.background = '#1976d2';
-                    btn.style.color = '#fff';
-                } else {
-                    btn.textContent = '▶ Autoplay';
-                    btn.style.background = '#fff';
-                    btn.style.color = '#1976d2';
-                }
-            }
+                            const cfg = AUTOPLAY_CONFIG[mode];
+                            if (!cfg) return;
+                            const btn = document.getElementById(cfg.buttonId);
+                            if (!btn) return;
+                            if (running) {
+                                enforceHidden(true, mode);
+                                const total = (typeof words !== 'undefined' && words.length) ? words.length : 0;
+                                btn.textContent = completedCount > 0
+                                    ? `⏸ Stop Autoplay (${completedCount}/${total})`
+                                    : '⏸ Stop Autoplay';
+                                btn.style.background = '#1976d2';
+                                btn.style.color = '#fff';
+                            } else {
+                                enforceHidden(false, mode);
+                                btn.textContent = mode === 'sentences' ? '▶ Autoplay Sentences' : '▶ Autoplay';
+                                btn.style.background = '#fff';
+                                btn.style.color = '#1976d2';
+                            }
+                        }
 
             function stopAutoplay() {
                 if (timerId) {
@@ -433,6 +527,15 @@
                 seenCards.clear();
                 completedCount = 0;
                 if (activeMode) {
+                    // Clean up sentence UI if we were in sentences mode
+                    if (activeMode === 'sentences') {
+                        const sentenceRow = document.getElementById('sentence-row');
+                        const sentenceBox = document.getElementById('sentence-box');
+                        const btnSentence = document.getElementById('btn-sentence');
+                        if (sentenceRow) sentenceRow.style.display = 'none';
+                        if (sentenceBox) sentenceBox.style.display = 'none';
+                        if (btnSentence) btnSentence.style.display = '';
+                    }
                     updateButton(activeMode, false);
                     activeMode = null;
                 }
@@ -507,6 +610,92 @@
                 }, false);
             }
 
+            // Sentences mode: word -> flip -> German sentence -> English sentence -> next
+            function runSentenceStep(mode) {
+                if (activeMode !== mode) return;
+                const cfg = AUTOPLAY_CONFIG[mode];
+                if (!cfg.isVisible()) {
+                    stopAutoplay();
+                    return;
+                }
+
+                // Stop automatically if we've wrapped back to a word already played this round
+                const currentWord = getCurrentCardText(mode);
+                if (!currentWord || seenCards.has(currentWord)) {
+                    stopAutoplay();
+                    return;
+                }
+                seenCards.add(currentWord);
+
+                // 1. Wait for any front-of-card speech to finish
+                waitForSpeechToFinish(() => {
+                    if (activeMode !== mode || !cfg.isVisible()) {
+                        stopAutoplay();
+                        return;
+                    }
+
+                    // 2. Click Flip so your own JS flips the card and plays its normal sound
+                    cfg.flip();
+
+                    // 3. Wait for the back-of-card speech to finish, then show/populate sentence box and speak German sentence
+                    waitForSpeechToFinish(() => {
+                        if (activeMode !== mode || !cfg.isVisible()) {
+                            stopAutoplay();
+                            return;
+                        }
+
+                    // Show sentence row and box, populate with current sentence
+                        const entry = (typeof getCurrentGoetheSentence === 'function') ? getCurrentGoetheSentence() : null;
+                        const sentenceRow = document.getElementById('sentence-row');
+                        const sentenceBox = document.getElementById('sentence-box');
+                        const sentenceDe = document.getElementById('sentence-de');
+                        const sentenceEn = document.getElementById('sentence-en');
+                        const btnSentence = document.getElementById('btn-sentence');
+
+                        // Explicitly ensure sentence row is visible
+                        if (sentenceRow) {
+                            sentenceRow.classList.remove('autoplay-hide');
+                            sentenceRow.style.display = 'block';
+                        }
+                        if (sentenceBox) sentenceBox.style.display = 'block';
+                        if (btnSentence) btnSentence.style.display = 'none'; // hide manual sentence button during autoplay
+                        if (sentenceDe && entry && entry.de) sentenceDe.textContent = entry.de;
+                        if (sentenceEn && entry && entry.en) sentenceEn.textContent = entry.en;
+
+                        // Speak German sentence if available
+                        if (entry && entry.de) {
+                            speak(entry.de);
+                        }
+
+                        // 4. Wait for German sentence to finish, then speak English sentence
+                        waitForSpeechToFinish(() => {
+                            if (activeMode !== mode || !cfg.isVisible()) {
+                                stopAutoplay();
+                                return;
+                            }
+
+                            if (entry && entry.en) {
+                                speak(entry.en);
+                            }
+
+                            // 5. Wait for English sentence to finish, then move to next card
+                            waitForSpeechToFinish(() => {
+                                if (activeMode !== mode || !cfg.isVisible()) {
+                                    stopAutoplay();
+                                    return;
+                                }
+                                completedCount += 1;
+                                updateButton(mode, true);
+                                cfg.next();
+
+                                // 6. Repeat on the next card
+                                timerId = setTimeout(() => runSentenceStep(mode), 500);
+                            }, false);
+                        }, false);
+                    }, false);
+                }, false);
+            }
+
             window.toggleAutoplay = function (mode) {
                 if (activeMode === mode) {
                     stopAutoplay();
@@ -518,7 +707,11 @@
                 seenCards.clear();
                 completedCount = 0;
                 updateButton(mode, true);
-                runStep(mode);
+                if (mode === 'sentences') {
+                    runSentenceStep(mode);
+                } else {
+                    runStep(mode);
+                }
             };
 
             document.addEventListener('click', (e) => {
