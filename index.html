@@ -93,7 +93,9 @@
             <p>Please enter your name:</p>
             <input type="text" id="userNameInput" />
             <button onclick="saveUserName()">Start</button>
-        </div>
+            <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
         <!-- Tab Navigation (visible after login) -->
         <div id="tab-nav" class="tab-nav" style="display: none;">
@@ -109,7 +111,9 @@
                 <div class="grammar-heading">
                     <p class="eyebrow">Flashcards</p>
                     <h3>Choose a vocabulary deck</h3>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
                 <div class="grammar-topic-list">
                     <button class="grammar-topic-card" onclick="openDeck('general')">
                         <span class="topic-icon">📚</span>
@@ -124,10 +128,18 @@
                                 style="color:#1976d2;">Official A1 - B2 exam words</small></span>
                         <span class="topic-arrow">→</span>
                     </button>
+                    <button class="grammar-topic-card" style="background:#fff3e0; border-color:#ffb74d;" onclick="window.open('bahnversteher/index.html', '_blank')">
+                        <span class="topic-icon" style="color:#e65100;">🚆</span>
+                        <span><strong style="color:#e65100;">BahnVersteher</strong><br><small
+                                style="color:#e65100;">Announcement Trainer</small></span>
+                        <span class="topic-arrow">→</span>
+                    </button>
                 </div>
                 <!-- Credit -->
                 <p class="credit" style="margin-top: 40px;">Developed by Shaf 🤙</p>
-            </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- NEW: Goethe Sections Area (A1, A2, B1, B2) -->
             <div id="goethe-sections-area" style="display: none;">
@@ -136,7 +148,9 @@
                     <p class="eyebrow">Goethe Certification</p>
                     <h3>Choose a level</h3>
                     <p>Gradual progression from A1 to B2 words for official exam preparation.</p>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
                 <div class="grammar-topic-list">
                     <button class="grammar-topic-card" onclick="openGoetheSection('A1')">
                         <span class="topic-icon">🌱</span>
@@ -158,14 +172,20 @@
                         <span><strong>B2 Upper Intermediate</strong></span>
                         <span class="topic-arrow">→</span>
                     </button>
-                </div>
-            </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- Group Selection Area (The actual lists) -->
             <div id="deck-groups-area" style="display: none;">
                 <button class="grammar-back" onclick="closeDeck()" style="margin-bottom: 20px;">← Back</button>
                 <div id="group-buttons" style="display: flex; flex-direction: column; align-items: center;"></div>
-            </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- Flashcard -->
             <div id="flashcard-container">
@@ -175,9 +195,15 @@
                         <p><strong>Word</strong> = Meaning</p>
                         <!-- Image hidden by default until successfully loaded -->
                         <img id="image" src="" alt="word image" style="display: none;" />
-                    </div>
-                </div>
-            </div>
+                        <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- Interaction Area -->
             <div id="interaction-area"
@@ -199,7 +225,9 @@
                     <button id="retry-btn-der" onclick="retryArticle('der')">der</button>
                     <button id="retry-btn-die" onclick="retryArticle('die')">die</button>
                     <button id="retry-btn-das" onclick="retryArticle('das')">das</button>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
                 <!-- Flip Button -->
                 <button id="btn-flip" onclick="flipCard()"
@@ -209,7 +237,9 @@
                 <button id="btn-learned" onclick="markAsLearned()"
                     style="visibility: hidden; padding: 6px 12px; border: 2px solid #555; border-radius: 6px; background-color: #fff; color: #333; font-weight: bold; cursor: pointer; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">Learned</button>
 
-            </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- Goethe Sentence Button & Box (shown only after flip in Goethe section) -->
             <div id="sentence-row" class="sentence-row" style="display: none; text-align: center; margin-top: 10px;">
@@ -219,16 +249,24 @@
                         <p id="sentence-de" class="sentence-de" style="margin: 0;"></p>
                         <button type="button" class="btn-sentence-speak" onclick="speakSentence()"
                             title="Listen to sentence">🔊</button>
-                    </div>
+                        <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
                     <p id="sentence-en" class="sentence-en" style="margin-top: 8px;"></p>
-                </div>
-            </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- Progress Counter -->
             <div id="progress-counter"
                 style="display: none; text-align: center; font-weight: bold; color: #555; margin-bottom: 16px; font-size: 16px;">
                 0 / 0 Learned
-            </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- Main Autoplay Button (hidden until a flashcard is open) -->
             <div id="autoplay-main-wrap" style="display: none; text-align: center; margin-bottom: 60px;">
@@ -241,9 +279,15 @@
                         style="padding: 8px 18px; border: 2px solid #1976d2; border-radius: 6px; background: #fff; color: #1976d2; font-weight: bold; cursor: pointer; font-size: 14px;">
                         ▶ Autoplay Sentences
                     </button>
-                </div>
-            </div>
-        </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+            <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
         <!-- ===== GRAMMAR LAB ===== -->
         <div id="grammar-section" style="display: none;">
@@ -252,9 +296,13 @@
                     <p class="eyebrow">German Grammar Lab</p>
                     <h3>Choose a grammar section</h3>
                     <p>Each topic has its own theory, practice queue, and progress.</p>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
                 <div class="grammar-topic-list" id="grammar-topic-list"></div>
-            </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <div id="grammar-module" style="display: none;">
                 <button class="grammar-back" onclick="closeGrammarModule()">← All grammar sections</button>
@@ -263,20 +311,28 @@
                     <h3 id="grammar-module-title">Subordinate Clause</h3>
                     <p>Study the rule when you need it, then keep the practice screen focused on one sentence at a time.
                     </p>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
                 <div class="grammar-dashboard" id="grammar-dashboard"></div>
                 <div class="grammar-toolbar">
                     <div class="grammar-section-tabs" id="grammar-section-tabs"></div>
                     <button class="grammar-reset" onclick="resetGrammarProgress()">Reset all progress</button>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
                 <div class="grammar-view-tabs">
                     <button id="grammar-view-theory" onclick="showGrammarView('theory')">Theory</button>
                     <button id="grammar-view-practice" class="active"
                         onclick="showGrammarView('practice')">Practice</button>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
                 <article class="grammar-theory" id="grammar-theory"></article>
                 <section class="grammar-practice-panel" id="grammar-practice"></section>
-            </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <!-- ===== VERB MASTERY UI ===== -->
             <div id="verb-section-home" style="display: none;">
@@ -284,14 +340,18 @@
                 <div class="grammar-heading">
                     <p class="eyebrow">Verb Mastery</p>
                     <h3>Choose a verb list</h3>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
                 <h4 style="margin-top:20px; color:#555;">Perfect Form</h4>
                 <div id="verb-perfect-list"></div>
 
                 <h4 style="margin-top:20px; color:#555;">Conjugation Shifts (du / er, sie, es)</h4>
                 <div id="verb-conjugation-list"></div>
-            </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
             <div id="verb-flashcard-area" style="display: none;">
                 <button class="grammar-back" onclick="openVerbMenu()">← Verb Lists</button>
@@ -300,8 +360,12 @@
                     <div class="flashcard" id="verb-card">
                         <div class="front" id="verb-front">Verb</div>
                         <div class="back" id="verb-back">Meaning / Form</div>
-                    </div>
-                </div>
+                        <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
                 <!-- Updated Middle Buttons -->
                 <div style="display: flex; justify-content: center; gap: 10px; margin-top: 20px;">
@@ -311,7 +375,9 @@
                         style="padding: 8px 20px; border: 2px solid #555; border-radius: 6px; background-color: #f9f9f9; cursor: pointer; font-weight: bold;">Flip</button>
                     <button id="verb-btn-learned" onclick="markVerbLearned()"
                         style="display: none; padding: 8px 20px; border: 2px solid #555; border-radius: 6px; background-color: #fff; cursor: pointer; font-weight: bold;">Learned</button>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
                 <!-- Bottom row: Back button & Progress -->
                 <div
@@ -320,7 +386,9 @@
                         style="visibility: hidden; padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer;">←
                         Back</button>
                     <div id="verb-progress" style="font-weight: bold; color: #555;">0 / 0</div>
-                </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
 
                 <!-- Verb Autoplay Button -->
                 <div style="text-align: center; margin-top: 20px;">
@@ -328,10 +396,16 @@
                         style="padding: 8px 18px; border: 2px solid #1976d2; border-radius: 6px; background: #fff; color: #1976d2; font-weight: bold; cursor: pointer; font-size: 14px;">
                         ▶ Autoplay
                     </button>
-                </div>
-            </div>
-        </div>
+                    <!-- ===== BAHNVERSTEHER ===== -->
+        
     </div>
+                <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+            <!-- ===== BAHNVERSTEHER ===== -->
+        
+    </div>
+</div>
 
     <!-- Undo Button -->
     <button id="undo-button" onclick="undoLastAction()"

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BahnVersteher — DB Announcement &amp; Chunk Trainer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header / Departure Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">DB</div>
+          <div>
+            <h1 class="brand-title">BahnVersteher</h1>
+            <p class="brand-sub">A2 → Fluent DB Train &amp; Station Announcements</p>
+          </div>
+        </div>
+
+        <!-- Global Audio Controls -->
+        <div class="audio-bar" aria-label="Audio settings">
+          <div class="audio-field">
+            <label for="voice-select">Voice</label>
+            <select id="voice-select" title="Select German TTS voice"></select>
+          </div>
+          <div class="audio-field">
+            <label for="speed-select">Speed</label>
+            <select id="speed-select" title="Speech rate">
+              <option value="0.72">0.72× Slow</option>
+              <option value="0.88" selected>0.88× Clear</option>
+              <option value="1.0">1.0× Real</option>
+              <option value="1.15">1.15× Fast</option>
+            </select>
+          </div>
+          <button id="toggle-chime" class="pill-toggle active" type="button" title="Play authentic station gong before announcements">
+            🔔 Gong: ON
+          </button>
+          <button id="toggle-ambience" class="pill-toggle" type="button" title="Add subtle station hall ambience while listening">
+            🚉 Hall Noise: OFF
+          </button>
+          <button id="toggle-pa" class="pill-toggle" type="button" title="Simulate echoing station PA chimes, platform rumble, and speaker speed/pitch variation">
+            📢 PA Challenge: OFF
+          </button>
+          <button id="stop-audio" class="btn-stop" type="button" title="Stop speech">
+            ■ Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-tab active" data-view="dashboard" type="button">
+          <span class="tab-icon">📋</span> Overview
+        </button>
+        <button class="nav-tab" data-view="trainer" type="button">
+          <span class="tab-icon">🧠</span> Words &amp; Chunks <span id="due-badge" class="badge">0</span>
+        </button>
+        <button class="nav-tab" data-view="builder" type="button">
+          <span class="tab-icon">🧱</span> Chunk Builder
+        </button>
+        <button class="nav-tab" data-view="simulator" type="button">
+          <span class="tab-icon">🚉</span> Station Simulator
+        </button>
+        <button class="nav-tab" data-view="drills" type="button">
+          <span class="tab-icon">🎧</span> Listening Drills
+        </button>
+      </nav>
+    </header>
+
+    <!-- Voice Warning Banner (shown only if no German TTS voice detected) -->
+    <div id="voice-warning" class="voice-warning hidden" role="status">
+      <strong>No German (de-DE) system voice detected yet.</strong>
+      <span>
+        Tip: Open this page in <strong>Microsoft Edge</strong> (includes built-in German voices like Katja/Conrad) or install the German Speech Pack in Windows Settings → Time &amp; Language → Speech. You can still test the station gong &amp; all reading/quiz modes!
+      </span>
+    </div>
+
+    <!-- Main Content Container -->
+    <main id="app-main" class="main-content" aria-live="polite"></main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>100% Local &amp; Offline · Progress saved in browser storage</span>
+      <div class="footer-actions">
+        <button id="export-progress" class="link-btn" type="button">Export Progress</button>
+        <button id="import-progress" class="link-btn" type="button">Import Progress</button>
+        <input id="import-file" type="file" accept="application/json" class="hidden" />
+        <button id="reset-progress" class="link-btn danger" type="button">Reset Progress</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Data & Scripts (no ES module CORS issues on file:// OR http://) -->
+  <script defer src="data/vocabulary.js"></script>
+  <script defer src="data/chunks.js"></script>
+  <script defer src="data/announcements.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/srs.js"></script>
+  <script defer src="js/views/dashboard.js"></script>
+  <script defer src="js/views/trainer.js"></script>
+  <script defer src="js/views/builder.js"></script>
+  <script defer src="js/views/simulator.js"></script>
+  <script defer src="js/views/drills.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
